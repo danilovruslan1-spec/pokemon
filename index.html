@@ -334,7 +334,7 @@ function renderP30(){
   const have = P30.filter(c => c.own && match(c)).sort(byNo), want = P30.filter(c => !c.own && match(c)).sort(byNo);
   const allHave = P30.filter(c => c.own).length, wantAll = P30.filter(c => !c.own);
   const wantSum = wantAll.reduce((a, c) => a + (c.p || 0), 0), cheap = wantAll.filter(c => c.p != null && c.p <= 1);
-  LISTS.p30 = [...have, ...want];
+  LISTS.p30 = [...want, ...have];   // same order as rendered: «Ищу» first, then «Есть»
   let i = 0;
   const sec = (title, sub, color, sym, cs, own) => `<section class="sec" style="--c:${color}">
       <div class="sh"><span class="sym">${sym}</span><h2>${title}</h2><span class="tot">${cs.length} шт · ${usd(cs.reduce((a, c) => a + (c.p || 0), 0))}</span><p>${sub}</p></div>
