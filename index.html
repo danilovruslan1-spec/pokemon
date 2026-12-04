@@ -122,10 +122,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <div class="bar pad">
   <div class="wrap barin">
     <div class="tabs" role="tablist" aria-label="Раздел">
-      <button class="tab" role="tab" id="t-col" data-v="collection" aria-selected="true">Коллекция</button>
+      <button class="tab" role="tab" id="t-col" data-v="collection" aria-selected="true">Моя коллекция</button>
       <button class="tab" role="tab" id="t-want" data-v="want" aria-selected="false">Ищу</button>
-      <button class="tab" role="tab" id="t-list" data-v="list" aria-selected="false">★ На трейд <small id="lcount"></small></button>
-      <button class="tab" role="tab" id="t-p30" data-v="p30" aria-selected="false">⚡ Пикачу 30 <small id="pcount"></small></button>
       <button class="tab" role="tab" id="t-dup" data-v="dup" aria-selected="false">Дубли <small id="dcount"></small></button>
     </div>
     <div class="search">
@@ -140,12 +138,14 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <section id="v-collection"></section>
     <section id="v-want" hidden>
       <div class="pk" id="pk" role="tablist" aria-label="Покемон"></div>
+      <div id="wlist" hidden></div>
+      <div id="wbody">
       <div class="prog" id="prog"></div>
       <div class="tools">
         <div class="chips" role="group" aria-label="Показать">
-          <button class="chip" data-g="want" aria-pressed="true">Ищу</button>
-          <button class="chip" data-g="have" aria-pressed="false">Есть</button>
-          <button class="chip" data-g="all" aria-pressed="false">Все</button>
+          <button class="chip" data-g="all" aria-pressed="true">Ищу и есть</button>
+          <button class="chip" data-g="want" aria-pressed="false">Только ищу</button>
+          <button class="chip" data-g="have" aria-pressed="false">Только есть</button>
         </div>
         <div class="chips">
           <select class="sel" id="g-sort" aria-label="Сортировка">
@@ -157,12 +157,11 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
           <select class="sel" id="g-rar" aria-label="Редкость"></select>
         </div>
       </div>
-      <div class="grid" id="ggrid"></div>
+      <div id="ggrid"></div>
       <p class="note" style="margin-top:18px">Здесь все английские карты ваших любимцев из всех сетов. Цены рыночные (TCGplayer), а у карт, которых там нет, из Collectr. Звёздочка добавляет карту в список «На трейд».</p>
+      </div>
     </section>
-    <section id="v-list" hidden></section>
     <section id="v-dup" hidden></section>
-    <section id="v-p30" hidden></section>
   </div>
 </main>
 
@@ -190,13 +189,14 @@ const TIERS = [
   {k:'',t:'Редкость не указана',sym:'?',c:'#9a8f80',d:'Collectr не указывает редкость: Пикачу из 30th Celebration, энергия и др.'}
 ];
 const PK = [
+  {k:'pika30',t:'⚡ Пикачу 30',n:34},
   {k:'charmander',t:'Чармандер',n:46},{k:'charmeleon',t:'Чармилион',n:35},{k:'charizard',t:'Чаризард',n:109},{k:'bulbasaur',t:'Бульбазавр',n:28},
   {k:'squirtle',t:'Сквиртл',n:28},{k:'mewtwo',t:'Мьюту',n:91},{k:'meowth',t:'Мяут',n:66},{k:'ash',t:'Пикачу Эша',n:7}
 ];
 const RU = {'мьюту':'mewtwo','бульбазавр':'bulbasaur','чармандер':'charmander','чармилион':'charmeleon','чармелеон':'charmeleon','чаризард':'charizard','сквиртл':'squirtle','мяут':'meowth','пикачу':'pikachu','эш':'ash'};
 const FAV = /^(Mewtwo|Bulbasaur|Charmander|Blaine's Charmander|Charmeleon|Charizard|Squirtle|Meowth|Ash)/;
 
-let COL = [], GD = {}, view = 'collection', gk = 'charmander', gf = 'want', q = '';
+let COL = [], GD = {}, view = 'collection', gk = 'pika30', gf = 'all', q = '';
 let LIST = [];           // trade list: [{id,n,s,no,r,d,p}]
 let db = null, saving = false;
 
@@ -277,35 +277,52 @@ function loadGoal(k){
   fetch('goal-' + k + '.json', {cache: 'no-cache'}).then(r => r.json()).then(j => { GD[k] = j; renderAll(); }).catch(() => { delete GD[k]; });
 }
 function renderWant(){
-  $('pk').innerHTML = PK.map(p => {
+  const tradeBtn = `<button class="pkb" role="tab" data-k="trade" aria-selected="${gk === 'trade'}">★ На трейд<small>${LIST.length ? LIST.length + ' карт' : 'пока пусто'}</small></button>`;
+  $('pk').innerHTML = tradeBtn + PK.map(p => {
     const d = GD[p.k], have = d ? d.filter(c => c.own).length : null;
     return `<button class="pkb" role="tab" data-k="${p.k}" aria-selected="${p.k === gk}">${esc(p.t)}<small>${have === null ? p.n + ' карт' : 'есть ' + have + ' из ' + d.length}</small></button>`;
   }).join('');
+  const trade = gk === 'trade';
+  $('wbody').hidden = trade; $('wlist').hidden = !trade;
+  if (trade) { renderList(); return; }
   const d = GD[gk], p = PK.find(x => x.k === gk);
   if (!d) { $('prog').innerHTML = `<h2>${esc(p.t)}</h2><p>Загружаю карты…</p>`; $('ggrid').innerHTML = ''; loadGoal(gk); return; }
-  const have = d.filter(c => c.own).length, want = d.filter(c => !c.own);
-  const cheap = want.filter(c => c.p != null && c.p <= 1).length;
-  $('prog').innerHTML = `<h2>${esc(p.t)}: есть ${have} из ${d.length}</h2>
-    <div class="meter"><i style="width:${have ? Math.max(have / d.length * 100, 2) : 0}%"></i></div>
-    <p>Ищу ${want.length}${cheap ? `, из них ${cheap} стоят до $1` : ''}.</p>`;
+  const haveN = d.filter(c => c.own).length, wantAll = d.filter(c => !c.own);
+  const cheap = wantAll.filter(c => c.p != null && c.p <= 1);
+  const sum = cs => cs.reduce((a, c) => a + (c.p || 0), 0);
+  $('prog').innerHTML = `<h2>${esc(p.t)}: есть ${haveN} из ${d.length}</h2>
+    <div class="meter"><i style="width:${haveN ? Math.max(haveN / d.length * 100, 2) : 0}%"></i></div>
+    <p>Не хватает ${wantAll.length}${wantAll.length ? ` на ${usd(sum(wantAll))}` : ''}${cheap.length ? `, из них ${cheap.length} стоят до $1 (вместе ${usd(sum(cheap))})` : ''}.</p>`;
   const rs = [...new Set(d.map(c => c.r || 'Без редкости'))].sort();
   const cur = $('g-rar').value;
   $('g-rar').innerHTML = '<option value="">Все редкости</option>' + rs.map(r => `<option${r === cur ? ' selected' : ''}>${esc(r)}</option>`).join('');
   const rar = $('g-rar').value, sort = $('g-sort').value, pv = c => c.p ?? Infinity;
-  const list = d.filter(c => (gf === 'all' || (gf === 'have') === !!c.own) && (!rar || (c.r || 'Без редкости') === rar) && match(c));
-  list.sort(sort === 'old' ? (a, b) => a.d.localeCompare(b.d) : sort === 'new' ? (a, b) => b.d.localeCompare(a.d) : sort === 'exp' ? (a, b) => (b.p || 0) - (a.p || 0) : (a, b) => pv(a) - pv(b));
-  LISTS.want = list;
-  $('ggrid').innerHTML = list.length ? list.map((c, i) => tile(c, i, 'want', {own: !!c.own})).join('') : '<p class="empty">Под этот фильтр карт нет.</p>';
+  const srt = sort === 'old' ? (a, b) => a.d.localeCompare(b.d) || a.no.localeCompare(b.no) : sort === 'new' ? (a, b) => b.d.localeCompare(a.d) || a.no.localeCompare(b.no) : sort === 'exp' ? (a, b) => (b.p || 0) - (a.p || 0) : (a, b) => pv(a) - pv(b);
+  const ok = c => (!rar || (c.r || 'Без редкости') === rar) && match(c);
+  const want = wantAll.filter(ok).sort(srt), have = d.filter(c => c.own && ok(c)).sort(srt);
+  let i = 0;
+  const grid = (cs, own) => cs.length ? `<div class="grid">${cs.map(c => tile(c, i++, 'want', {own})).join('')}</div>` : '<p class="empty">Под этот фильтр карт нет.</p>';
+  const sec = (title, sub, color, sym, cs, own) => `<section class="sec" style="--c:${color}">
+      <div class="sh"><span class="sym">${sym}</span><h2>${title}</h2><span class="tot">${cs.length} шт · ${usd(sum(cs))}</span><p>${sub}</p></div>${grid(cs, own)}</section>`;
+  if (gf === 'all') {
+    LISTS.want = [...want, ...have];   // same order as rendered
+    $('ggrid').innerHTML = sec('Ищу', 'Каких карт не хватает. Звёздочка ★ добавляет карту в список «На трейд».', 'var(--red)', '?', want, false) +
+      sec('Есть', 'Уже в коллекции.', 'var(--green)', '✓', have, true);
+  } else {
+    const cs = gf === 'have' ? have : want;
+    LISTS.want = cs;
+    $('ggrid').innerHTML = grid(cs, gf === 'have');
+  }
 }
 
-/* ---------- trade list ---------- */
+/* ---------- trade list (inside «Ищу») ---------- */
 function renderList(){
   const items = LIST.filter(match), sum = items.reduce((a, c) => a + (c.p || 0), 0);
   LISTS.list = items;
-  $('v-list').innerHTML = `<div class="lhead"><div><h2>Список на трейд</h2><p>Карты, которые хочу в первую очередь. Откройте любую и покажите продавцу. Добавляйте звёздочкой ★ во вкладке «Ищу».</p></div>
+  $('wlist').innerHTML = `<div class="lhead" style="margin-top:14px"><div><h2>Список на трейд</h2><p>Карты, которые хочу в первую очередь. Откройте любую и покажите продавцу. Добавляйте их звёздочкой ★ на карточках покемонов.</p></div>
     ${items.length ? `<div><div class="note">${items.length} карт на сумму</div><div class="lsum">${usd(sum)}</div></div>` : ''}</div>` +
     (items.length ? `<div class="grid big">${items.map((c, i) => tile(c, i, 'list', {own: false, bigImg: true})).join('')}</div>`
-      : `<p class="empty">${LIST.length ? 'В списке нет карт под этот поиск.' : 'Список пуст. Откройте «Ищу», выберите покемона и нажмите ★ на картах, которые хотите найти на трейде.'}</p>`);
+      : `<p class="empty">${LIST.length ? 'В списке нет карт под этот поиск.' : 'Список пуст. Выберите покемона выше и нажмите ★ на картах, которые хотите найти на трейде.'}</p>`);
 }
 
 /* ---------- duplicates (spares for trade / sale) ---------- */
@@ -320,55 +337,29 @@ function renderDup(){
       : `<p class="empty">${all.length ? 'Среди дублей нет карт под этот поиск.' : 'Дублей пока нет.'}</p>`);
 }
 
-/* ---------- 30th Celebration Pikachu ---------- */
-let P30 = null;
-function loadP30(){
-  if (P30 !== null) return;
-  P30 = false;
-  fetch('goal-pika30.json', {cache: 'no-cache'}).then(r => r.json()).then(j => { P30 = j; renderAll(); }).catch(() => { P30 = null; });
-}
-function renderP30(){
-  const el = $('v-p30');
-  if (!P30) { el.innerHTML = '<p class="empty">Загружаю Пикачу…</p>'; loadP30(); return; }
-  const byNo = (a, b) => a.no.localeCompare(b.no);
-  const have = P30.filter(c => c.own && match(c)).sort(byNo), want = P30.filter(c => !c.own && match(c)).sort(byNo);
-  const allHave = P30.filter(c => c.own).length, wantAll = P30.filter(c => !c.own);
-  const wantSum = wantAll.reduce((a, c) => a + (c.p || 0), 0), cheap = wantAll.filter(c => c.p != null && c.p <= 1);
-  LISTS.p30 = [...want, ...have];   // same order as rendered: «Ищу» first, then «Есть»
-  let i = 0;
-  const sec = (title, sub, color, sym, cs, own) => `<section class="sec" style="--c:${color}">
-      <div class="sh"><span class="sym">${sym}</span><h2>${title}</h2><span class="tot">${cs.length} шт · ${usd(cs.reduce((a, c) => a + (c.p || 0), 0))}</span><p>${sub}</p></div>
-      ${cs.length ? `<div class="grid">${cs.map(c => tile(c, i++, 'p30', {own})).join('')}</div>` : '<p class="empty">Под этот поиск карт нет.</p>'}</section>`;
-  el.innerHTML = `<div class="prog"><h2>Пикачу из 30th Celebration: есть ${allHave} из ${P30.length}</h2>
-      <div class="meter"><i style="width:${allHave ? Math.max(allHave / P30.length * 100, 2) : 0}%"></i></div>
-      <p>Не хватает ${wantAll.length} на ${usd(wantSum)}. Из них ${cheap.length} стоят до $1 (вместе ${usd(cheap.reduce((a, c) => a + c.p, 0))}), дороже всего две большие иллюстрации Pikachu ex.</p></div>` +
-    sec('Ищу', 'Каких Пикачу не хватает. Звёздочка добавляет карту в список «На трейд».', 'var(--red)', '?', want, false) +
-    sec('Есть', 'Уже в коллекции.', 'var(--green)', '✓', have, true) +
-    '<p class="note" style="margin-top:18px">Все 34 Пикачу набора 30th Celebration (023–054, 149, 150). Цены из Collectr.</p>';
-}
-
 /* ---------- figures + tabs ---------- */
 function renderFigs(){
   const n = COL.reduce((a, c) => a + c.q, 0), v = COL.reduce((a, c) => a + c.p * c.q, 0);
   $('figs').innerHTML = [[n || '…', 'карт в коллекции'], [COL.length ? usd(v) : '…', 'стоит коллекция'], [LIST.length, 'в списке на трейд']]
     .map(([b, s]) => `<div class="fig"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
-  $('lcount').textContent = LIST.length ? '(' + LIST.length + ')' : '';
-  $('pcount').textContent = P30 ? P30.filter(c => c.own).length + '/' + P30.length : '';
   const ds = spares().reduce((a, c) => a + c.sp, 0); $('dcount').textContent = ds ? '(' + ds + ')' : '';
 }
 function renderAll(){
   renderFigs();
-  if (view === 'collection') renderCollection(); else if (view === 'want') renderWant(); else if (view === 'dup') renderDup(); else if (view === 'p30') renderP30(); else renderList();
+  if (view === 'collection') renderCollection(); else if (view === 'want') renderWant(); else renderDup();
 }
+const VIEWS = ['collection', 'want', 'dup', 'list', 'p30'];
 function show(v, push){
+  if (v === 'list') { v = 'want'; gk = 'trade'; }          // old links: trade list now lives inside «Ищу»
+  else if (v === 'p30') { v = 'want'; gk = 'pika30'; }      // old links: 30th Pikachu now lives inside «Ищу»
   view = v;
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
-  $('v-collection').hidden = v !== 'collection'; $('v-want').hidden = v !== 'want'; $('v-list').hidden = v !== 'list'; $('v-dup').hidden = v !== 'dup'; $('v-p30').hidden = v !== 'p30';
+  $('v-collection').hidden = v !== 'collection'; $('v-want').hidden = v !== 'want'; $('v-dup').hidden = v !== 'dup';
   renderAll();
   if (push) { try { history.replaceState(null, '', '#' + v); } catch {} window.scrollTo({top: 0}); }
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => show(t.dataset.v, true)));
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['collection','want','list','dup','p30'].includes(h) && h !== view) show(h); });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (VIEWS.includes(h) && h !== view) show(h); });
 
 /* ---------- controls ---------- */
 $('q').addEventListener('input', e => { q = e.target.value; $('qx').hidden = !q; renderAll(); });
@@ -381,7 +372,7 @@ $('g-sort').addEventListener('change', renderWant);
 $('g-rar').addEventListener('change', renderWant);
 document.querySelector('main').addEventListener('click', e => {
   const s = e.target.closest('[data-star]');
-  if (s) { const all = [...(LISTS.want || []), ...(LISTS.list || []), ...(LISTS.p30 || [])]; const c = all.find(x => x.id === s.dataset.star); if (c) toggleList(c); return; }
+  if (s) { const all = [...(LISTS.want || []), ...(LISTS.list || [])]; const c = all.find(x => x.id === s.dataset.star); if (c) toggleList(c); return; }
   const o = e.target.closest('[data-open]');
   if (o) { const [name, i] = o.dataset.open.split(':'); openViewer(name, +i); }
 });
@@ -429,8 +420,7 @@ document.addEventListener('keydown', e => {
 
 /* ---------- start ---------- */
 const h = location.hash.slice(1);
-show(['collection','want','list','dup','p30'].includes(h) ? h : 'collection');
-loadP30();
+show(VIEWS.includes(h) ? h : 'collection');
 fetch('collection.json', {cache: 'no-cache'}).then(r => r.json()).then(j => {
   COL = j.map(c => ({...c, own: true}));
   renderAll();
