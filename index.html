@@ -29,8 +29,9 @@ h1{font:800 clamp(30px,5vw,46px)/1.05 Rubik,sans-serif;letter-spacing:-.02em;mar
 .fig span{font-size:13px;color:#ffe2df}
 .bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px}
 .barin{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;flex:1 1 360px;max-width:520px}
-.tab{flex:1;font:700 15px Rubik,sans-serif;border:0;background:transparent;color:var(--ink);border-radius:10px;min-height:44px;padding:6px 8px;cursor:pointer;white-space:nowrap}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;flex:1 1 360px;max-width:680px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;font:700 15px Rubik,sans-serif;border:0;background:transparent;color:var(--ink);border-radius:10px;min-height:44px;padding:6px 8px;cursor:pointer;white-space:nowrap}
 .tab[aria-selected=true]{background:var(--red);color:#fff}
 .tab small{font:600 13px Inter,sans-serif;opacity:.85}
 .search{flex:1 1 220px;position:relative}
@@ -124,6 +125,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       <button class="tab" role="tab" id="t-col" data-v="collection" aria-selected="true">Коллекция</button>
       <button class="tab" role="tab" id="t-want" data-v="want" aria-selected="false">Ищу</button>
       <button class="tab" role="tab" id="t-list" data-v="list" aria-selected="false">★ На трейд <small id="lcount"></small></button>
+      <button class="tab" role="tab" id="t-p30" data-v="p30" aria-selected="false">⚡ Пикачу 30 <small id="pcount"></small></button>
       <button class="tab" role="tab" id="t-dup" data-v="dup" aria-selected="false">Дубли <small id="dcount"></small></button>
     </div>
     <div class="search">
@@ -160,6 +162,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     </section>
     <section id="v-list" hidden></section>
     <section id="v-dup" hidden></section>
+    <section id="v-p30" hidden></section>
   </div>
 </main>
 
@@ -317,27 +320,55 @@ function renderDup(){
       : `<p class="empty">${all.length ? 'Среди дублей нет карт под этот поиск.' : 'Дублей пока нет.'}</p>`);
 }
 
+/* ---------- 30th Celebration Pikachu ---------- */
+let P30 = null;
+function loadP30(){
+  if (P30 !== null) return;
+  P30 = false;
+  fetch('goal-pika30.json').then(r => r.json()).then(j => { P30 = j; renderAll(); }).catch(() => { P30 = null; });
+}
+function renderP30(){
+  const el = $('v-p30');
+  if (!P30) { el.innerHTML = '<p class="empty">Загружаю Пикачу…</p>'; loadP30(); return; }
+  const byNo = (a, b) => a.no.localeCompare(b.no);
+  const have = P30.filter(c => c.own && match(c)).sort(byNo), want = P30.filter(c => !c.own && match(c)).sort(byNo);
+  const allHave = P30.filter(c => c.own).length, wantAll = P30.filter(c => !c.own);
+  const wantSum = wantAll.reduce((a, c) => a + (c.p || 0), 0), cheap = wantAll.filter(c => c.p != null && c.p <= 1);
+  LISTS.p30 = [...have, ...want];
+  let i = 0;
+  const sec = (title, sub, color, sym, cs, own) => `<section class="sec" style="--c:${color}">
+      <div class="sh"><span class="sym">${sym}</span><h2>${title}</h2><span class="tot">${cs.length} шт · ${usd(cs.reduce((a, c) => a + (c.p || 0), 0))}</span><p>${sub}</p></div>
+      ${cs.length ? `<div class="grid">${cs.map(c => tile(c, i++, 'p30', {own})).join('')}</div>` : '<p class="empty">Под этот поиск карт нет.</p>'}</section>`;
+  el.innerHTML = `<div class="prog"><h2>Пикачу из 30th Celebration: есть ${allHave} из ${P30.length}</h2>
+      <div class="meter"><i style="width:${allHave ? Math.max(allHave / P30.length * 100, 2) : 0}%"></i></div>
+      <p>Не хватает ${wantAll.length} на ${usd(wantSum)}. Из них ${cheap.length} стоят до $1 (вместе ${usd(cheap.reduce((a, c) => a + c.p, 0))}), дороже всего две большие иллюстрации Pikachu ex.</p></div>` +
+    sec('Ищу', 'Каких Пикачу не хватает. Звёздочка добавляет карту в список «На трейд».', 'var(--red)', '?', want, false) +
+    sec('Есть', 'Уже в коллекции.', 'var(--green)', '✓', have, true) +
+    '<p class="note" style="margin-top:18px">Все 34 Пикачу набора 30th Celebration (023–054, 149, 150). Цены из Collectr.</p>';
+}
+
 /* ---------- figures + tabs ---------- */
 function renderFigs(){
   const n = COL.reduce((a, c) => a + c.q, 0), v = COL.reduce((a, c) => a + c.p * c.q, 0);
   $('figs').innerHTML = [[n || '…', 'карт в коллекции'], [COL.length ? usd(v) : '…', 'стоит коллекция'], [LIST.length, 'в списке на трейд']]
     .map(([b, s]) => `<div class="fig"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
   $('lcount').textContent = LIST.length ? '(' + LIST.length + ')' : '';
+  $('pcount').textContent = P30 ? P30.filter(c => c.own).length + '/' + P30.length : '';
   const ds = spares().reduce((a, c) => a + c.sp, 0); $('dcount').textContent = ds ? '(' + ds + ')' : '';
 }
 function renderAll(){
   renderFigs();
-  if (view === 'collection') renderCollection(); else if (view === 'want') renderWant(); else if (view === 'dup') renderDup(); else renderList();
+  if (view === 'collection') renderCollection(); else if (view === 'want') renderWant(); else if (view === 'dup') renderDup(); else if (view === 'p30') renderP30(); else renderList();
 }
 function show(v, push){
   view = v;
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
-  $('v-collection').hidden = v !== 'collection'; $('v-want').hidden = v !== 'want'; $('v-list').hidden = v !== 'list'; $('v-dup').hidden = v !== 'dup';
+  $('v-collection').hidden = v !== 'collection'; $('v-want').hidden = v !== 'want'; $('v-list').hidden = v !== 'list'; $('v-dup').hidden = v !== 'dup'; $('v-p30').hidden = v !== 'p30';
   renderAll();
   if (push) { try { history.replaceState(null, '', '#' + v); } catch {} window.scrollTo({top: 0}); }
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => show(t.dataset.v, true)));
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['collection','want','list','dup'].includes(h) && h !== view) show(h); });
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['collection','want','list','dup','p30'].includes(h) && h !== view) show(h); });
 
 /* ---------- controls ---------- */
 $('q').addEventListener('input', e => { q = e.target.value; $('qx').hidden = !q; renderAll(); });
@@ -350,7 +381,7 @@ $('g-sort').addEventListener('change', renderWant);
 $('g-rar').addEventListener('change', renderWant);
 document.querySelector('main').addEventListener('click', e => {
   const s = e.target.closest('[data-star]');
-  if (s) { const all = [...(LISTS.want || []), ...(LISTS.list || [])]; const c = all.find(x => x.id === s.dataset.star); if (c) toggleList(c); return; }
+  if (s) { const all = [...(LISTS.want || []), ...(LISTS.list || []), ...(LISTS.p30 || [])]; const c = all.find(x => x.id === s.dataset.star); if (c) toggleList(c); return; }
   const o = e.target.closest('[data-open]');
   if (o) { const [name, i] = o.dataset.open.split(':'); openViewer(name, +i); }
 });
@@ -398,7 +429,8 @@ document.addEventListener('keydown', e => {
 
 /* ---------- start ---------- */
 const h = location.hash.slice(1);
-show(['collection','want','list','dup'].includes(h) ? h : 'collection');
+show(['collection','want','list','dup','p30'].includes(h) ? h : 'collection');
+loadP30();
 fetch('collection.json').then(r => r.json()).then(j => {
   COL = j.map(c => ({...c, own: true}));
   renderAll();
