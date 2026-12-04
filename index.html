@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Альбом любимых покемонов</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday hobby, mostly used on a phone at a trade day
+   IDEA a collector's binder plus the want list you hold up across the table
+   PICTURE the cards themselves; any card opens full-screen, big enough to show a seller
+   COLOUR Pokédex red header, white/charcoal pages, gold star for the trade list, green for owned
+   TYPE Rubik 800 display + Inter
+   LAYOUT red header with figures; sticky tabs + search; card grid; full-screen swipeable viewer */
+:root{color-scheme:light dark;--bg:light-dark(#f5f2ec,#121418);--card:light-dark(#fff,#1d2026);--ink:light-dark(#16181c,#f1f2f4);--soft:light-dark(#5d626a,#a5abb4);--line:light-dark(#e2dcd2,#2d3138);--red:#d8261c;--gold:#f2b705;--green:#23935a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:130px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.top{background:var(--red);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 20px);padding-bottom:18px}
+.hrow{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+h1{font:800 clamp(30px,5vw,46px)/1.05 Rubik,sans-serif;letter-spacing:-.02em;margin:0}
+.figs{display:flex;flex-wrap:wrap;gap:8px}
+.fig{background:rgba(0,0,0,.2);border-radius:12px;padding:8px 14px}
+.fig b{display:block;font:700 22px/1.15 Rubik,sans-serif;white-space:nowrap}
+.fig span{font-size:13px;color:#ffe2df}
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-bottom:10px}
+.barin{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;flex:1 1 360px;max-width:520px}
+.tab{flex:1;font:700 15px Rubik,sans-serif;border:0;background:transparent;color:var(--ink);border-radius:10px;min-height:44px;padding:6px 8px;cursor:pointer;white-space:nowrap}
+.tab[aria-selected=true]{background:var(--red);color:#fff}
+.tab small{font:600 13px Inter,sans-serif;opacity:.85}
+.search{flex:1 1 220px;position:relative}
+.search input{width:100%;font:16px Inter,sans-serif;padding:11px 40px 11px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-height:46px}
+.search button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:38px;height:38px;border:0;background:transparent;color:var(--soft);font-size:20px;cursor:pointer}
+main{padding-block:18px 60px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font:600 15px Inter,sans-serif;padding:9px 15px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:44px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sel{font:500 15px Inter,sans-serif;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin:14px 0}
+.note{font-size:13px;color:var(--soft)}
+.rbar{display:flex;border-radius:12px;overflow:hidden;min-height:56px;margin-bottom:6px}
+.rseg{display:flex;flex-direction:column;justify-content:center;padding:6px 10px;color:#fff;text-decoration:none;min-width:40px;border-right:2px solid var(--bg)}
+.rseg:last-child{border-right:0}
+.rseg b{font:700 17px/1.1 Rubik,sans-serif}.rseg span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec{margin-top:24px}
+.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:3px solid var(--c);padding-bottom:8px;margin-bottom:12px}
+.sym{width:36px;height:36px;border-radius:9px;background:var(--c);color:#fff;display:grid;place-items:center;font:800 16px Rubik,sans-serif;flex:none}
+.sh h2{font:700 22px/1.15 Rubik,sans-serif;margin:0}
+.sh .tot{margin-left:auto;font:700 15px Rubik,sans-serif;white-space:nowrap}
+.sh p{flex-basis:100%;margin:0;font-size:14px;color:var(--soft)}
+.pk{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.pkb{flex:none;font:600 15px Inter,sans-serif;padding:7px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:48px;text-align:left}
+.pkb small{display:block;font-size:13px;color:var(--soft)}
+.pkb[aria-selected=true]{border-color:var(--red);box-shadow:inset 0 0 0 1.5px var(--red)}
+.prog{margin:14px 0 4px}
+.prog h2{font:700 24px/1.15 Rubik,sans-serif;margin:0 0 8px}
+.meter{height:14px;border-radius:999px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green)}
+.prog p{margin:6px 0 0;font-size:14px;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.cd{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 7px 9px;display:flex;flex-direction:column;gap:4px}
+.cd.no{background:transparent;border-style:dashed}
+.open{border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;cursor:zoom-in;display:flex;flex-direction:column;gap:4px;flex:1}
+.im{aspect-ratio:63/88;border-radius:7px;background:var(--line);overflow:hidden;display:grid;place-items:center;color:var(--soft);font-size:13px}
+.im img{width:100%;height:100%;object-fit:cover;display:block}
+.im{background:var(--line) center/cover no-repeat}
+.nm{font:600 14px/1.25 Inter,sans-serif}
+.mt{font-size:13px;color:var(--soft);line-height:1.3}
+.pr{font:700 16px Rubik,sans-serif;margin-top:auto;white-space:nowrap}
+.badge{position:absolute;top:12px;left:12px;font:600 12px Inter,sans-serif;border-radius:999px;padding:2px 8px;color:#fff;background:var(--green)}
+.qty{position:absolute;top:12px;right:12px;background:var(--ink);color:var(--bg);font:700 13px Rubik,sans-serif;border-radius:999px;padding:2px 8px}
+.star{position:absolute;top:6px;right:6px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.star[aria-pressed=true]{background:var(--gold);color:#1a1a1a}
+.empty{color:var(--soft);padding:18px 0}
+.lhead{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.lhead h2{font:700 26px/1.15 Rubik,sans-serif;margin:0}
+.lhead p{margin:4px 0 0;color:var(--soft);font-size:15px;max-width:60ch}
+.lsum{font:800 30px Rubik,sans-serif;white-space:nowrap}
+.grid.big{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+/* viewer */
+.vw{position:fixed;inset:0;z-index:100;background:#0b0c0f;color:#fff;display:flex;flex-direction:column}
+.vw[hidden]{display:none}
+.vtop{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
+.vtop span{font-size:14px;color:#b9bec7}
+.vbtn{min-width:48px;height:48px;border-radius:14px;border:0;background:#24272e;color:#fff;font:700 22px Rubik,sans-serif;cursor:pointer;padding:0 12px}
+.track{flex:1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;padding:4px 16px calc(env(safe-area-inset-bottom,0px) + 14px);overflow-y:auto}
+.big-im{width:min(92vw,calc((100svh - 260px) * .716),460px);aspect-ratio:63/88;border-radius:4.5% / 3.3%;background:#24272e center/cover no-repeat;box-shadow:0 10px 40px rgba(0,0,0,.6);overflow:hidden;flex:none}
+.big-im img{width:100%;height:100%;object-fit:cover;display:block}
+.vinfo{width:min(92vw,460px);margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}
+.vinfo h3{font:700 22px/1.2 Rubik,sans-serif;margin:0}
+.vinfo .vp{font:800 26px Rubik,sans-serif;white-space:nowrap;text-align:right}
+.vinfo .vm{font-size:14px;color:#c4c9d1;grid-column:1/-1}
+.vinfo .vs{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.pill{font:600 14px Inter,sans-serif;border-radius:999px;padding:6px 12px;background:#24272e}
+.pill.own{background:var(--green)}.pill.want{background:#3a3f48}
+.vstar{font:700 16px Rubik,sans-serif;border:0;border-radius:14px;min-height:48px;padding:0 16px;cursor:pointer;background:var(--gold);color:#1a1a1a}
+.vstar[aria-pressed=true]{background:#24272e;color:#fff}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:26px;cursor:pointer}
+.nav.l{left:16px}.nav.r{right:16px}
+@media(max-width:700px){.nav{display:none}}
+@media(max-width:600px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.grid.big{grid-template-columns:repeat(2,minmax(0,1fr))}.rseg span{display:none}.fig b{font-size:19px}.tabs{flex-basis:100%;max-width:none}.tab{font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.cd{transition:transform .15s}.cd:hover{transform:translateY(-2px)}}
+</style>
+</head>
+<body>
+<header class="top pad">
+  <div class="wrap hrow">
+    <h1>Мои покемоны</h1>
+    <div class="figs" id="figs"></div>
+  </div>
+</header>
+
+<div class="bar pad">
+  <div class="wrap barin">
+    <div class="tabs" role="tablist" aria-label="Раздел">
+      <button class="tab" role="tab" id="t-col" data-v="collection" aria-selected="true">Коллекция</button>
+      <button class="tab" role="tab" id="t-want" data-v="want" aria-selected="false">Ищу</button>
+      <button class="tab" role="tab" id="t-list" data-v="list" aria-selected="false">★ На трейд <small id="lcount"></small></button>
+      <button class="tab" role="tab" id="t-dup" data-v="dup" aria-selected="false">Дубли <small id="dcount"></small></button>
+    </div>
+    <div class="search">
+      <input id="q" type="search" placeholder="Поиск: Чармандер, 151, Base Set…" autocomplete="off" aria-label="Поиск карты">
+      <button id="qx" aria-label="Очистить поиск" hidden>×</button>
+    </div>
+  </div>
+</div>
+
+<main class="pad">
+  <div class="wrap">
+    <section id="v-collection"></section>
+    <section id="v-want" hidden>
+      <div class="pk" id="pk" role="tablist" aria-label="Покемон"></div>
+      <div class="prog" id="prog"></div>
+      <div class="tools">
+        <div class="chips" role="group" aria-label="Показать">
+          <button class="chip" data-g="want" aria-pressed="true">Ищу</button>
+          <button class="chip" data-g="have" aria-pressed="false">Есть</button>
+          <button class="chip" data-g="all" aria-pressed="false">Все</button>
+        </div>
+        <div class="chips">
+          <select class="sel" id="g-sort" aria-label="Сортировка">
+            <option value="cheap">Сначала дешёвые</option>
+            <option value="exp">Сначала дорогие</option>
+            <option value="new">Сначала новые</option>
+            <option value="old">Сначала старые</option>
+          </select>
+          <select class="sel" id="g-rar" aria-label="Редкость"></select>
+        </div>
+      </div>
+      <div class="grid" id="ggrid"></div>
+      <p class="note" style="margin-top:18px">Здесь все английские карты ваших любимцев из всех сетов. Цены рыночные (TCGplayer), а у карт, которых там нет, из Collectr. Звёздочка добавляет карту в список «На трейд».</p>
+    </section>
+    <section id="v-list" hidden></section>
+    <section id="v-dup" hidden></section>
+  </div>
+</main>
+
+<div class="vw" id="vw" hidden role="dialog" aria-modal="true" aria-label="Карта крупно">
+  <div class="vtop"><span id="vpos"></span><button class="vbtn" id="vclose" aria-label="Закрыть">✕</button></div>
+  <div class="track" id="track"></div>
+  <button class="nav l" id="vprev" aria-label="Предыдущая карта">‹</button>
+  <button class="nav r" id="vnext" aria-label="Следующая карта">›</button>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const usd = v => v == null ? 'цены нет' : '$' + Number(v).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const yr = d => (d || '').slice(0, 4);
+const big = c => c.id ? 'img/' + encodeURIComponent(c.id) + '.jpg' : '';
+const TIERS = [
+  {k:'Promo',t:'Промо',sym:'P',c:'#0e7c86',d:'Выпускаются отдельно от бустеров: в наборах, на событиях.'},
+  {k:'Illustration Rare',t:'Illustration Rare',sym:'★',c:'#c9930a',d:'Рисунок на всю карту, золотая звезда в углу.'},
+  {k:'Double Rare',t:'Double Rare',sym:'★★',c:'#8d5cf6',d:'Карты ex, две чёрные звезды в углу.'},
+  {k:'Rare',t:'Rare',sym:'★',c:'#2f4b8f',d:'Редкие, одна чёрная звезда в углу.'},
+  {k:'Uncommon',t:'Uncommon',sym:'◆',c:'#3f7d58',d:'Необычные, ромбик в углу.'},
+  {k:'Common',t:'Common',sym:'●',c:'#6b7079',d:'Обычные, кружок в углу.'},
+  {k:'',t:'Редкость не указана',sym:'?',c:'#9a8f80',d:'Collectr не указывает редкость: Пикачу из 30th Celebration, энергия и др.'}
+];
+const PK = [
+  {k:'charmander',t:'Чармандер',n:46},{k:'charmeleon',t:'Чармилион',n:35},{k:'charizard',t:'Чаризард',n:109},{k:'bulbasaur',t:'Бульбазавр',n:28},
+  {k:'squirtle',t:'Сквиртл',n:28},{k:'mewtwo',t:'Мьюту',n:91},{k:'meowth',t:'Мяут',n:66},{k:'ash',t:'Пикачу Эша',n:7}
+];
+const RU = {'мьюту':'mewtwo','бульбазавр':'bulbasaur','чармандер':'charmander','чармилион':'charmeleon','чармелеон':'charmeleon','чаризард':'charizard','сквиртл':'squirtle','мяут':'meowth','пикачу':'pikachu','эш':'ash'};
+const FAV = /^(Mewtwo|Bulbasaur|Charmander|Blaine's Charmander|Charmeleon|Charizard|Squirtle|Meowth|Ash)/;
+
+let COL = [], GD = {}, view = 'collection', gk = 'charmander', gf = 'want', q = '';
+let LIST = [];           // trade list: [{id,n,s,no,r,d,p}]
+let db = null, saving = false;
+
+/* ---------- search ---------- */
+function match(c){
+  if (!q) return true;
+  let t = q.toLowerCase().trim();
+  for (const [ru, en] of Object.entries(RU)) t = t.replace(ru, en);
+  const hay = [c.n, c.s, c.no, c.r, yr(c.d)].join(' ').toLowerCase();
+  return t.split(/\s+/).every(w => hay.includes(w));
+}
+
+/* ---------- trade list (db, with local fallback) ---------- */
+const inList = id => LIST.some(x => x.id === id);
+function toggleList(c){
+  if (!c.id) return;
+  LIST = inList(c.id) ? LIST.filter(x => x.id !== c.id) : [...LIST, {id:c.id,n:c.n,s:c.s,no:c.no,r:c.r||'',d:c.d||'',p:c.p ?? null,img:c.img||''}];
+  persist(); renderAll(); syncViewerStars();
+}
+function persist(){
+  try { localStorage.setItem('tradeList', JSON.stringify(LIST)); } catch {}
+  if (db && !saving) { saving = true; db.doc('trade/list').set({items: LIST}).catch(() => {}).finally(() => { saving = false; }); }
+}
+try { LIST = JSON.parse(localStorage.getItem('tradeList') || '[]'); } catch { LIST = []; }
+(async () => {
+  try {
+    db = await window.claude?.use?.('db');
+    if (!db) return;
+    db.doc('trade/list').onSnapshot(s => {
+      const d = s && (typeof s.data === 'function' ? s.data() : s.data);
+      if (d && Array.isArray(d.items)) { LIST = d.items; try { localStorage.setItem('tradeList', JSON.stringify(LIST)); } catch {} renderAll(); syncViewerStars(); }
+      else if (LIST.length) persist();
+    }, () => {});
+  } catch {}
+})();
+
+/* ---------- card tile ---------- */
+function tile(c, i, listName, opts = {}){
+  const own = opts.own, star = c.id ? `<button class="star" data-star="${esc(c.id)}" aria-pressed="${inList(c.id)}" aria-label="${inList(c.id) ? 'Убрать из списка на трейд' : 'Добавить в список на трейд'}">★</button>` : '';
+  const thumb = opts.bigImg ? big(c) : c.img;
+  return `<div class="cd ${own === false ? 'no' : ''}">
+    <button class="open" data-open="${listName}:${i}" aria-label="${esc(c.n)}, открыть крупно">
+      <div class="im"${opts.bigImg && c.img ? ` style="background-image:url('${c.img}')"` : ''}>${thumb ? `<img src="${thumb}" alt="" loading="lazy">` : 'нет картинки'}</div>
+      <div class="nm">${esc(c.n)}</div>
+      <div class="mt">${esc(c.s)}${c.no ? ' · ' + esc(c.no) : ''}${c.d ? ' · ' + yr(c.d) : ''}</div>
+      <div class="pr">${usd(c.p)}</div>
+    </button>
+    ${own ? '<span class="badge">есть</span>' : ''}${opts.spare ? `<span class="qty">лишних: ${opts.spare}</span>` : ''}${c.q > 1 ? `<span class="qty">×${c.q}</span>` : ''}${opts.noStar ? '' : star}
+  </div>`;
+}
+const LISTS = {};   // name -> array shown, for the viewer
+
+/* ---------- collection ---------- */
+const tierOf = c => TIERS.find(t => t.k === (c.r || '')) || TIERS[TIERS.length - 1];
+function renderCollection(){
+  const el = $('v-collection');
+  if (!COL.length) { el.innerHTML = '<p class="empty">Загружаю коллекцию…</p>'; return; }
+  const cards = COL.filter(match);
+  const groups = TIERS.map(t => ({t, cs: cards.filter(c => tierOf(c) === t).sort((a, b) => b.p - a.p)})).filter(g => g.cs.length);
+  LISTS.col = groups.flatMap(g => g.cs);
+  let idx = 0;
+  el.innerHTML = (q ? `<p class="note">Найдено в коллекции: ${cards.reduce((a, c) => a + c.q, 0)}</p>` : `<nav class="rbar" aria-label="Редкости">${groups.map(g => {
+      const n = g.cs.reduce((a, c) => a + c.q, 0);
+      return `<a class="rseg" href="#r${TIERS.indexOf(g.t)}" style="background:${g.t.c};flex:${Math.max(n, 3)} 1 0"><b>${n}</b><span>${esc(g.t.t)}</span></a>`;
+    }).join('')}</nav><p class="note">Полоса: сколько карт каждой редкости. Нажмите на карту, чтобы открыть её крупно.</p>`) +
+    (groups.length ? groups.map(g => {
+      const n = g.cs.reduce((a, c) => a + c.q, 0), v = g.cs.reduce((a, c) => a + c.p * c.q, 0);
+      return `<section class="sec" id="r${TIERS.indexOf(g.t)}" style="--c:${g.t.c}">
+        <div class="sh"><span class="sym">${g.t.sym}</span><h2>${esc(g.t.t)}</h2><span class="tot">${n} шт · ${usd(v)}</span><p>${esc(g.t.d)}</p></div>
+        <div class="grid">${g.cs.map(c => tile(c, idx++, 'col', {noStar: true})).join('')}</div></section>`;
+    }).join('') : '<p class="empty">В коллекции такой карты нет. Посмотрите во вкладке «Ищу».</p>');
+}
+
+/* ---------- want ---------- */
+function loadGoal(k){
+  if (GD[k] || GD[k] === null) return;
+  GD[k] = null;
+  fetch('goal-' + k + '.json').then(r => r.json()).then(j => { GD[k] = j; renderAll(); }).catch(() => { delete GD[k]; });
+}
+function renderWant(){
+  $('pk').innerHTML = PK.map(p => {
+    const d = GD[p.k], have = d ? d.filter(c => c.own).length : null;
+    return `<button class="pkb" role="tab" data-k="${p.k}" aria-selected="${p.k === gk}">${esc(p.t)}<small>${have === null ? p.n + ' карт' : 'есть ' + have + ' из ' + d.length}</small></button>`;
+  }).join('');
+  const d = GD[gk], p = PK.find(x => x.k === gk);
+  if (!d) { $('prog').innerHTML = `<h2>${esc(p.t)}</h2><p>Загружаю карты…</p>`; $('ggrid').innerHTML = ''; loadGoal(gk); return; }
+  const have = d.filter(c => c.own).length, want = d.filter(c => !c.own);
+  const cheap = want.filter(c => c.p != null && c.p <= 1).length;
+  $('prog').innerHTML = `<h2>${esc(p.t)}: есть ${have} из ${d.length}</h2>
+    <div class="meter"><i style="width:${have ? Math.max(have / d.length * 100, 2) : 0}%"></i></div>
+    <p>Ищу ${want.length}${cheap ? `, из них ${cheap} стоят до $1` : ''}.</p>`;
+  const rs = [...new Set(d.map(c => c.r || 'Без редкости'))].sort();
+  const cur = $('g-rar').value;
+  $('g-rar').innerHTML = '<option value="">Все редкости</option>' + rs.map(r => `<option${r === cur ? ' selected' : ''}>${esc(r)}</option>`).join('');
+  const rar = $('g-rar').value, sort = $('g-sort').value, pv = c => c.p ?? Infinity;
+  const list = d.filter(c => (gf === 'all' || (gf === 'have') === !!c.own) && (!rar || (c.r || 'Без редкости') === rar) && match(c));
+  list.sort(sort === 'old' ? (a, b) => a.d.localeCompare(b.d) : sort === 'new' ? (a, b) => b.d.localeCompare(a.d) : sort === 'exp' ? (a, b) => (b.p || 0) - (a.p || 0) : (a, b) => pv(a) - pv(b));
+  LISTS.want = list;
+  $('ggrid').innerHTML = list.length ? list.map((c, i) => tile(c, i, 'want', {own: !!c.own})).join('') : '<p class="empty">Под этот фильтр карт нет.</p>';
+}
+
+/* ---------- trade list ---------- */
+function renderList(){
+  const items = LIST.filter(match), sum = items.reduce((a, c) => a + (c.p || 0), 0);
+  LISTS.list = items;
+  $('v-list').innerHTML = `<div class="lhead"><div><h2>Список на трейд</h2><p>Карты, которые хочу в первую очередь. Откройте любую и покажите продавцу. Добавляйте звёздочкой ★ во вкладке «Ищу».</p></div>
+    ${items.length ? `<div><div class="note">${items.length} карт на сумму</div><div class="lsum">${usd(sum)}</div></div>` : ''}</div>` +
+    (items.length ? `<div class="grid big">${items.map((c, i) => tile(c, i, 'list', {own: false, bigImg: true})).join('')}</div>`
+      : `<p class="empty">${LIST.length ? 'В списке нет карт под этот поиск.' : 'Список пуст. Откройте «Ищу», выберите покемона и нажмите ★ на картах, которые хотите найти на трейде.'}</p>`);
+}
+
+/* ---------- duplicates (spares for trade / sale) ---------- */
+const spares = () => COL.filter(c => c.q > 1).map(c => ({...c, sp: c.q - 1}));
+function renderDup(){
+  const all = spares(), items = all.filter(match).sort((a, b) => b.p - a.p);
+  const n = items.reduce((a, c) => a + c.sp, 0), sum = items.reduce((a, c) => a + c.p * c.sp, 0);
+  LISTS.dup = items;
+  $('v-dup').innerHTML = `<div class="lhead"><div><h2>Дубли</h2><p>Лишние копии: одна остаётся в коллекции, остальные можно обменять или продать. Нажмите на карту, чтобы показать её крупно.</p></div>
+    ${items.length ? `<div><div class="note">${n} лишних карт на сумму</div><div class="lsum">${usd(sum)}</div></div>` : ''}</div>` +
+    (items.length ? `<div class="grid big">${items.map((c, i) => tile({...c, q: 1}, i, 'dup', {noStar: true, bigImg: true, spare: c.sp})).join('')}</div>`
+      : `<p class="empty">${all.length ? 'Среди дублей нет карт под этот поиск.' : 'Дублей пока нет.'}</p>`);
+}
+
+/* ---------- figures + tabs ---------- */
+function renderFigs(){
+  const n = COL.reduce((a, c) => a + c.q, 0), v = COL.reduce((a, c) => a + c.p * c.q, 0);
+  $('figs').innerHTML = [[n || '…', 'карт в коллекции'], [COL.length ? usd(v) : '…', 'стоит коллекция'], [LIST.length, 'в списке на трейд']]
+    .map(([b, s]) => `<div class="fig"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('lcount').textContent = LIST.length ? '(' + LIST.length + ')' : '';
+  const ds = spares().reduce((a, c) => a + c.sp, 0); $('dcount').textContent = ds ? '(' + ds + ')' : '';
+}
+function renderAll(){
+  renderFigs();
+  if (view === 'collection') renderCollection(); else if (view === 'want') renderWant(); else if (view === 'dup') renderDup(); else renderList();
+}
+function show(v, push){
+  view = v;
+  document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
+  $('v-collection').hidden = v !== 'collection'; $('v-want').hidden = v !== 'want'; $('v-list').hidden = v !== 'list'; $('v-dup').hidden = v !== 'dup';
+  renderAll();
+  if (push) { try { history.replaceState(null, '', '#' + v); } catch {} window.scrollTo({top: 0}); }
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => show(t.dataset.v, true)));
+window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (['collection','want','list','dup'].includes(h) && h !== view) show(h); });
+
+/* ---------- controls ---------- */
+$('q').addEventListener('input', e => { q = e.target.value; $('qx').hidden = !q; renderAll(); });
+$('qx').addEventListener('click', () => { q = ''; $('q').value = ''; $('qx').hidden = true; renderAll(); $('q').focus(); });
+$('pk').addEventListener('click', e => { const b = e.target.closest('.pkb'); if (!b) return; gk = b.dataset.k; $('g-rar').value = ''; renderWant(); });
+document.querySelectorAll('[data-g]').forEach(b => b.addEventListener('click', () => {
+  gf = b.dataset.g; document.querySelectorAll('[data-g]').forEach(x => x.setAttribute('aria-pressed', String(x === b))); renderWant();
+}));
+$('g-sort').addEventListener('change', renderWant);
+$('g-rar').addEventListener('change', renderWant);
+document.querySelector('main').addEventListener('click', e => {
+  const s = e.target.closest('[data-star]');
+  if (s) { const all = [...(LISTS.want || []), ...(LISTS.list || [])]; const c = all.find(x => x.id === s.dataset.star); if (c) toggleList(c); return; }
+  const o = e.target.closest('[data-open]');
+  if (o) { const [name, i] = o.dataset.open.split(':'); openViewer(name, +i); }
+});
+
+/* ---------- full-screen viewer ---------- */
+let vName = '', vList = [], vIdx = 0;
+function status(c){
+  if (vName === 'dup') return `<span class="pill own">Дубль: лишних ${c.sp} из ${c.q}</span>`;
+  if (vName === 'col') return `<span class="pill own">Есть${c.q > 1 ? ', ' + c.q + ' шт' : ''}</span>`;
+  return c.own ? '<span class="pill own">Есть у меня</span>' : '<span class="pill want">Ищу</span>';
+}
+function openViewer(name, i){
+  vName = name; vList = (LISTS[name] || []).slice(); vIdx = i;
+  if (!vList.length) return;
+  $('track').innerHTML = vList.map((c, k) => `<div class="slide" data-k="${k}">
+      <div class="big-im" style="${c.img ? `background-image:url('${c.img}')` : ''}">${c.id ? `<img src="${Math.abs(k - i) < 3 ? big(c) : ''}" data-src="${big(c)}" alt="${esc(c.n)}">` : ''}</div>
+      <div class="vinfo"><h3>${esc(c.n)}</h3><div class="vp">${usd(c.p)}</div>
+        <div class="vm">${esc(c.s)}${c.no ? ' · № ' + esc(c.no) : ''}${c.d ? ' · ' + yr(c.d) : ''}<br>${esc(c.r || 'Редкость не указана')}</div>
+        <div class="vs">${status(c)}${c.id && vName !== 'col' && vName !== 'dup' ? `<button class="vstar" data-vstar="${k}" aria-pressed="${inList(c.id)}">${inList(c.id) ? 'Убрать из списка' : '★ В список на трейд'}</button>` : ''}</div>
+      </div></div>`).join('');
+  $('vw').hidden = false; document.body.style.overflow = 'hidden';
+  requestAnimationFrame(() => { $('track').scrollTo({left: i * $('track').clientWidth}); setPos(i); });
+  $('vclose').focus();
+}
+function setPos(k){
+  vIdx = k; $('vpos').textContent = (k + 1) + ' из ' + vList.length;
+  $('track').querySelectorAll('img[data-src]').forEach(im => { const n = +im.closest('.slide').dataset.k; if (Math.abs(n - k) < 3 && !im.getAttribute('src')) im.src = im.dataset.src; });
+}
+function go(d){ const k = Math.min(vList.length - 1, Math.max(0, vIdx + d)); $('track').scrollTo({left: k * $('track').clientWidth, behavior: 'smooth'}); }
+function closeViewer(){ $('vw').hidden = true; document.body.style.overflow = ''; $('track').innerHTML = ''; }
+function syncViewerStars(){
+  if ($('vw').hidden) return;
+  $('track').querySelectorAll('[data-vstar]').forEach(b => { const c = vList[+b.dataset.vstar], on = inList(c.id); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Убрать из списка' : '★ В список на трейд'; });
+}
+let st = 0;
+$('track').addEventListener('scroll', () => { clearTimeout(st); st = setTimeout(() => setPos(Math.round($('track').scrollLeft / $('track').clientWidth)), 60); });
+$('track').addEventListener('click', e => { const b = e.target.closest('[data-vstar]'); if (b) toggleList(vList[+b.dataset.vstar]); });
+$('vclose').addEventListener('click', closeViewer);
+$('vprev').addEventListener('click', () => go(-1));
+$('vnext').addEventListener('click', () => go(1));
+document.addEventListener('keydown', e => {
+  if ($('vw').hidden) return;
+  if (e.key === 'Escape') closeViewer(); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'ArrowRight') go(1);
+});
+
+/* ---------- start ---------- */
+const h = location.hash.slice(1);
+show(['collection','want','list','dup'].includes(h) ? h : 'collection');
+fetch('collection.json').then(r => r.json()).then(j => {
+  COL = j.map(c => ({...c, own: true}));
+  renderAll();
+}).catch(() => { $('v-collection').innerHTML = '<p class="empty">Не удалось загрузить коллекцию. Обновите страницу.</p>'; });
+loadGoal(gk);
+}
+</script>
+</body>
+</html>
