@@ -124,6 +124,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <div class="tabs" role="tablist" aria-label="Раздел">
       <button class="tab" role="tab" id="t-col" data-v="collection" aria-selected="true">Моя коллекция</button>
       <button class="tab" role="tab" id="t-want" data-v="want" aria-selected="false">Ищу</button>
+      <button class="tab" role="tab" id="t-list" data-v="list" aria-selected="false">★ На трейд <small id="lcount"></small></button>
       <button class="tab" role="tab" id="t-dup" data-v="dup" aria-selected="false">Дубли <small id="dcount"></small></button>
     </div>
     <div class="search">
@@ -138,7 +139,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
     <section id="v-collection"></section>
     <section id="v-want" hidden>
       <div class="pk" id="pk" role="tablist" aria-label="Покемон"></div>
-      <div id="wlist" hidden></div>
+      
       <div id="wbody">
       <div class="prog" id="prog"></div>
       <div class="tools">
@@ -161,6 +162,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
       <p class="note" style="margin-top:18px">Здесь все английские карты ваших любимцев из всех сетов. Цены рыночные (TCGplayer), а у карт, которых там нет, из Collectr. Звёздочка добавляет карту в список «На трейд».</p>
       </div>
     </section>
+    <section id="v-list" hidden></section>
     <section id="v-dup" hidden></section>
   </div>
 </main>
@@ -277,14 +279,10 @@ function loadGoal(k){
   fetch('goal-' + k + '.json', {cache: 'no-cache'}).then(r => r.json()).then(j => { GD[k] = j; renderAll(); }).catch(() => { delete GD[k]; });
 }
 function renderWant(){
-  const tradeBtn = `<button class="pkb" role="tab" data-k="trade" aria-selected="${gk === 'trade'}">★ На трейд<small>${LIST.length ? LIST.length + ' карт' : 'пока пусто'}</small></button>`;
-  $('pk').innerHTML = tradeBtn + PK.map(p => {
+  $('pk').innerHTML = PK.map(p => {
     const d = GD[p.k], have = d ? d.filter(c => c.own).length : null;
     return `<button class="pkb" role="tab" data-k="${p.k}" aria-selected="${p.k === gk}">${esc(p.t)}<small>${have === null ? p.n + ' карт' : 'есть ' + have + ' из ' + d.length}</small></button>`;
   }).join('');
-  const trade = gk === 'trade';
-  $('wbody').hidden = trade; $('wlist').hidden = !trade;
-  if (trade) { renderList(); return; }
   const d = GD[gk], p = PK.find(x => x.k === gk);
   if (!d) { $('prog').innerHTML = `<h2>${esc(p.t)}</h2><p>Загружаю карты…</p>`; $('ggrid').innerHTML = ''; loadGoal(gk); return; }
   const haveN = d.filter(c => c.own).length, wantAll = d.filter(c => !c.own);
@@ -315,14 +313,14 @@ function renderWant(){
   }
 }
 
-/* ---------- trade list (inside «Ищу») ---------- */
+/* ---------- trade list ---------- */
 function renderList(){
   const items = LIST.filter(match), sum = items.reduce((a, c) => a + (c.p || 0), 0);
   LISTS.list = items;
-  $('wlist').innerHTML = `<div class="lhead" style="margin-top:14px"><div><h2>Список на трейд</h2><p>Карты, которые хочу в первую очередь. Откройте любую и покажите продавцу. Добавляйте их звёздочкой ★ на карточках покемонов.</p></div>
+  $('v-list').innerHTML = `<div class="lhead"><div><h2>Список на трейд</h2><p>Карты, которые хочу в первую очередь. Откройте любую и покажите продавцу. Добавляйте их звёздочкой ★ во вкладке «Ищу».</p></div>
     ${items.length ? `<div><div class="note">${items.length} карт на сумму</div><div class="lsum">${usd(sum)}</div></div>` : ''}</div>` +
     (items.length ? `<div class="grid big">${items.map((c, i) => tile(c, i, 'list', {own: false, bigImg: true})).join('')}</div>`
-      : `<p class="empty">${LIST.length ? 'В списке нет карт под этот поиск.' : 'Список пуст. Выберите покемона выше и нажмите ★ на картах, которые хотите найти на трейде.'}</p>`);
+      : `<p class="empty">${LIST.length ? 'В списке нет карт под этот поиск.' : 'Список пуст. Откройте «Ищу», выберите покемона и нажмите ★ на картах, которые хотите найти на трейде.'}</p>`);
 }
 
 /* ---------- duplicates (spares for trade / sale) ---------- */
@@ -342,19 +340,19 @@ function renderFigs(){
   const n = COL.reduce((a, c) => a + c.q, 0), v = COL.reduce((a, c) => a + c.p * c.q, 0);
   $('figs').innerHTML = [[n || '…', 'карт в коллекции'], [COL.length ? usd(v) : '…', 'стоит коллекция'], [LIST.length, 'в списке на трейд']]
     .map(([b, s]) => `<div class="fig"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join('');
+  $('lcount').textContent = LIST.length ? '(' + LIST.length + ')' : '';
   const ds = spares().reduce((a, c) => a + c.sp, 0); $('dcount').textContent = ds ? '(' + ds + ')' : '';
 }
 function renderAll(){
   renderFigs();
-  if (view === 'collection') renderCollection(); else if (view === 'want') renderWant(); else renderDup();
+  if (view === 'collection') renderCollection(); else if (view === 'want') renderWant(); else if (view === 'list') renderList(); else renderDup();
 }
 const VIEWS = ['collection', 'want', 'dup', 'list', 'p30'];
 function show(v, push){
-  if (v === 'list') { v = 'want'; gk = 'trade'; }          // old links: trade list now lives inside «Ищу»
-  else if (v === 'p30') { v = 'want'; gk = 'pika30'; }      // old links: 30th Pikachu now lives inside «Ищу»
+  if (v === 'p30') { v = 'want'; gk = 'pika30'; }      // old links: 30th Pikachu now lives inside «Ищу»
   view = v;
   document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', String(t.dataset.v === v)));
-  $('v-collection').hidden = v !== 'collection'; $('v-want').hidden = v !== 'want'; $('v-dup').hidden = v !== 'dup';
+  $('v-collection').hidden = v !== 'collection'; $('v-want').hidden = v !== 'want'; $('v-list').hidden = v !== 'list'; $('v-dup').hidden = v !== 'dup';
   renderAll();
   if (push) { try { history.replaceState(null, '', '#' + v); } catch {} window.scrollTo({top: 0}); }
 }
