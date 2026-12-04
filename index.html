@@ -274,7 +274,7 @@ function renderCollection(){
 function loadGoal(k){
   if (GD[k] || GD[k] === null) return;
   GD[k] = null;
-  fetch('goal-' + k + '.json').then(r => r.json()).then(j => { GD[k] = j; renderAll(); }).catch(() => { delete GD[k]; });
+  fetch('goal-' + k + '.json', {cache: 'no-cache'}).then(r => r.json()).then(j => { GD[k] = j; renderAll(); }).catch(() => { delete GD[k]; });
 }
 function renderWant(){
   $('pk').innerHTML = PK.map(p => {
@@ -325,7 +325,7 @@ let P30 = null;
 function loadP30(){
   if (P30 !== null) return;
   P30 = false;
-  fetch('goal-pika30.json').then(r => r.json()).then(j => { P30 = j; renderAll(); }).catch(() => { P30 = null; });
+  fetch('goal-pika30.json', {cache: 'no-cache'}).then(r => r.json()).then(j => { P30 = j; renderAll(); }).catch(() => { P30 = null; });
 }
 function renderP30(){
   const el = $('v-p30');
@@ -431,7 +431,7 @@ document.addEventListener('keydown', e => {
 const h = location.hash.slice(1);
 show(['collection','want','list','dup','p30'].includes(h) ? h : 'collection');
 loadP30();
-fetch('collection.json').then(r => r.json()).then(j => {
+fetch('collection.json', {cache: 'no-cache'}).then(r => r.json()).then(j => {
   COL = j.map(c => ({...c, own: true}));
   renderAll();
 }).catch(() => { $('v-collection').innerHTML = '<p class="empty">Не удалось загрузить коллекцию. Обновите страницу.</p>'; });
